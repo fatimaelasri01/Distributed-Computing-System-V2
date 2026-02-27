@@ -3,7 +3,8 @@ package common.model;
 import java.io.Serializable;
 
 public class Task implements Serializable, Comparable<Task> {
-    private static final long serialVersionUID =1L;
+
+    private static final long serialVersionUID = 1L;
 
     private String taskId;
     private String taskClassName;
@@ -15,7 +16,16 @@ public class Task implements Serializable, Comparable<Task> {
     private int numSlaves;
     private int priority;
 
-    public Task(String taskId, String taskClassName, String taskJarPath, String coordinatorClassName, String coordinatorJarPath, String data, String option, int numSlaves, int priority) {
+    public Task(String taskId,
+                String taskClassName,
+                String taskJarPath,
+                String coordinatorClassName,
+                String coordinatorJarPath,
+                String data,
+                String option,
+                int numSlaves,
+                int priority) {
+
         this.taskId = taskId;
         this.taskClassName = taskClassName;
         this.taskJarPath = taskJarPath;
@@ -47,7 +57,7 @@ public class Task implements Serializable, Comparable<Task> {
         return coordinatorJarPath;
     }
 
-    public Object getData() {
+    public String getData() {
         return data;
     }
 
@@ -64,8 +74,24 @@ public class Task implements Serializable, Comparable<Task> {
     }
 
     @Override
+    public String toString() {
+        return String.format(
+            "Task[ID=%s, TaskClass=%s, TaskJar=%s, CoordinatorClass=%s, CoordinatorJar=%s, Data=%s, Option=%s, Slaves=%d, Priority=%d]",
+            taskId,
+            taskClassName,
+            taskJarPath,
+            coordinatorClassName,
+            coordinatorJarPath,
+            data,
+            option,
+            numSlaves,
+            priority
+        );
+    }
+
+    @Override
     public int compareTo(Task other) {
-        return Integer.compare(other.priority, this.priority);
+        return Integer.compare(this.priority, other.priority);
     }
 }
 
