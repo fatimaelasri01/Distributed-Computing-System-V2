@@ -152,7 +152,7 @@ public class ClientController {
         return new Task(taskId, taskClassName, taskJarPath, coordinatorClassName, coordinatorJarPath, dataFilesPath, option, slavesNumber, priority);
     }
 
-    public void run() {
+    public void start() {
         view.showWelcomeMessage();
         int choix;
         while (true) {
