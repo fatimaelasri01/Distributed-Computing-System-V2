@@ -11,6 +11,7 @@ public class ServerController {
 
     private int portClients;
     private int portSlaves;
+    private Dispatcher dispatcher;
     private ServerView view;
 
     public ServerController(int portClients, int portSlaves, ServerView view) {
@@ -21,7 +22,6 @@ public class ServerController {
 
     public void start() {
         view.showMessage("Starting server on ports: Users - " + portClients + ", Slaves - " + portSlaves);
-        
         try {
             TaskManager.init(view);
             SlaveRegistration.init(view);
@@ -30,7 +30,8 @@ public class ServerController {
             clientListenerThread.setName("ClientListenerThread");
             clientListenerThread.start();
 
-            Thread dispatcherThread = new Thread(new Dispatcher(view));
+            dispatcher = new Dispatcher(view);
+            Thread dispatcherThread = new Thread(dispatcher);
             dispatcherThread.setName("DispatcherThread");
             dispatcherThread.setDaemon(true);
             dispatcherThread.start();
@@ -44,5 +45,12 @@ public class ServerController {
         } catch (Exception e) {
             view.showError("Error starting server: " + e.getMessage());
         }
+    }
+
+    public void stop() {
+        if (dispatcher != null) {
+            dispatcher.stop();
+        }
+        view.showMessage("Server stopped");
     }
 }

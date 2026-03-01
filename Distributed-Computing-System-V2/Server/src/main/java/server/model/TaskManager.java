@@ -49,6 +49,14 @@ public class TaskManager {
         }
     }
 
+    public void removeTaskRequest(TaskRequest request) {
+        if (taskQueue.remove(request)) {
+            view.showMessage("Task removed from queue: " + request.getTaskId());
+        } else {
+            view.showError("Failed to remove task from queue: " + request.getTaskId());
+        }
+    }
+
     public int countTasksToExecute() {
         return taskQueue.size();
     }
