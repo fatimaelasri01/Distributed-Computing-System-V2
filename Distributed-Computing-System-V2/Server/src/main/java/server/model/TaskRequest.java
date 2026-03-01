@@ -39,7 +39,16 @@ public class TaskRequest implements Comparable<TaskRequest> {
         return priority;
     }
 
+    public void setPriority(int priority) {
+        this.priority = priority;
+    }
+
     public Object getResult() {
+        return result;
+    }
+
+    public Object setResult(Object result) {
+        this.result = result;
         return result;
     }
 
@@ -47,8 +56,16 @@ public class TaskRequest implements Comparable<TaskRequest> {
         return isCompleted;
     }
 
+    public void setCompleted(boolean isCompleted) {
+        this.isCompleted = isCompleted;
+    }
+
     public String getError() {
         return error;
+    }
+
+    public void setError(String error) {
+        this.error = error;
     }
 
     public synchronized Object waitForResult() {
