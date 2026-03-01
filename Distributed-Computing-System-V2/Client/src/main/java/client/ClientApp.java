@@ -31,6 +31,6 @@ public class ClientApp {
         Client client = new Client("client1", taskQueue);
 
         ClientController controller = new ClientController(view, client, serverIp, serverPort);
-        controller.run();
+        controller.start();
     }
 }
