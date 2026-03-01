@@ -24,10 +24,12 @@ public class SlaveController {
     public boolean registerWithMaster() {
         Socket socket = null;
         ObjectOutputStream out = null;
+        ObjectInputStream in = null;
         try {
             socket = new Socket(worker.getMasterIp(), worker.getMasterPort());
             out = new ObjectOutputStream(socket.getOutputStream());
             out.flush();
+            in = new ObjectInputStream(socket.getInputStream());
             NetworkMessage registrationMessage = new NetworkMessage();
             registrationMessage.setType(NetworkMessage.MessageType.REGISTER);
             registrationMessage.addParam("slaveId", worker.getSlaveId());
@@ -35,8 +37,14 @@ public class SlaveController {
             registrationMessage.addParam("slavePort", worker.getSlavePort() + "");
             out.writeObject(registrationMessage);
             out.flush();
-            view.showRegistrationSuccess(worker.getMasterIp(), worker.getMasterPort());
-            return true;
+            NetworkMessage response = (NetworkMessage) in.readObject();
+            if (response.getType() == NetworkMessage.MessageType.REGISTER_SUCCESS) {
+                view.showRegistrationSuccess(worker.getMasterIp(), worker.getMasterPort());
+                return true;
+            } else {
+                view.showRegistrationFailure("error message from master", worker.getMasterIp(), worker.getMasterPort());
+                return false;
+            }
         }catch (Exception e) {
             view.showRegistrationFailure(e.getMessage(), worker.getMasterIp(), worker.getMasterPort());
             return false;
