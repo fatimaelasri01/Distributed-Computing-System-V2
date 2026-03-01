@@ -127,9 +127,35 @@ public class SlaveController {
         }
     }
 
+
+    public void startHeartbeat() {
+        new Thread(() -> {
+            while (true) {
+                try {
+                    Thread.sleep(5000); 
+
+                    Socket socket = new Socket(worker.getMasterIp(), worker.getMasterPort());
+                
+                    ObjectOutputStream out = new ObjectOutputStream(socket.getOutputStream());
+                    out.flush();
+                
+                    NetworkMessage ping = new NetworkMessage(NetworkMessage.MessageType.PING);
+                
+                    out.writeObject(ping);
+                    out.flush();
+                
+                    socket.close();
+                } catch (Exception e) {
+                    view.showError("Heartbeat failed: " + e.getMessage());
+                }
+            }
+        }).start();
+    }
+
     public void start() {
         view.showWelcomeMessage(worker.getSlaveId(), worker.getSlavePort());
         if (registerWithMaster()) {
+            startHeartbeat();
             startListening();
         } else {
             view.showError("Failed to register with master. Slave will not start.");

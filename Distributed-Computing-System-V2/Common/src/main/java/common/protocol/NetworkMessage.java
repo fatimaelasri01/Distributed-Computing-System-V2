@@ -8,7 +8,7 @@ public class NetworkMessage implements Serializable {
     private static final long serialVersionUID = 1L;
     
     public enum MessageType {
-        TASK, RESULT, REGISTER, ERROR, PARTIAL_RESULT, REGISTER_SUCCESS
+        TASK, RESULT, REGISTER, ERROR, PARTIAL_RESULT, REGISTER_SUCCESS, PING
     }
     
     private MessageType type;
