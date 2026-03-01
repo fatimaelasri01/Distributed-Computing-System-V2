@@ -35,7 +35,7 @@ public class SlaveHandler implements Runnable {
             if (message.getType() != NetworkMessage.MessageType.REGISTER) {
                 NetworkMessage errMsg = new NetworkMessage(NetworkMessage.MessageType.ERROR);
                 errMsg.setPayload("Invalid message type. Expected REGISTER, but received: " + message.getType());
-                errMsg.addParam("status", "rejected");
+                //errMsg.addParam("status", "rejected");
                 output.writeObject(errMsg);
                 output.flush();
                 return;
@@ -48,9 +48,9 @@ public class SlaveHandler implements Runnable {
             Slave newSlave = new Slave(slaveId, slaveIp, slavePort);
             SlaveRegistration.getInstance().registerSlave(newSlave);
 
-            NetworkMessage response = new NetworkMessage(NetworkMessage.MessageType.REGISTER_RESPONSE);
+            NetworkMessage response = new NetworkMessage(NetworkMessage.MessageType.REGISTER_SUCCESS);
             response.setPayload("Slave registered successfully: " + slaveId);
-            response.addParam("status", "registered");
+            //response.addParam("status", "registered");
             output.writeObject(response);
             output.flush();
         } catch (Exception e) {
