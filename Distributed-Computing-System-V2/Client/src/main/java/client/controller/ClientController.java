@@ -2,6 +2,7 @@ package client.controller;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
+import java.io.File;
 
 import client.model.Client;
 import client.view.ClientView;
@@ -44,6 +45,7 @@ public class ClientController {
         Socket clientSocket = null;
         ObjectInputStream in = null;
         ObjectOutputStream out = null;
+        boolean success = false;
         try {
             String coordinatorClass = task.getCoordinatorClassName();
             String coordinatorJar = task.getCoordinatorJarPath();
@@ -56,6 +58,9 @@ public class ClientController {
             byte[] coordinatorJarBytes = SerializationUtils.fileToBytes(coordinatorJar);
             byte[] taskJarBytes = SerializationUtils.fileToBytes(taskJar);
             byte[] dataFileByte = SerializationUtils.fileToBytes(dataFile);
+
+            File file = new File(dataFile);
+            String fileName = file.getName();
 
             NetworkMessage message = new NetworkMessage();
             message.setType(NetworkMessage.MessageType.TASK);
@@ -85,8 +90,9 @@ public class ClientController {
             NetworkMessage response = (NetworkMessage) in.readObject();
             if (response.getType() == NetworkMessage.MessageType.RESULT) {
                 byte[] resultBytes = (byte[]) response.getPayload();
-                SerializationUtils.bytesToFile(resultBytes, "result_" + message.getParam("dataFileName"));
-                view.showMessage("Task completed successfully. Result saved to: " + "result_" + message.getParam("dataFileName"));  
+                SerializationUtils.bytesToFile(resultBytes, "result_" + fileName);
+                view.showMessage("Task completed successfully. Result saved to: " + "result_" + fileName);
+                success = true;  
             }
             else if (response.getType() == NetworkMessage.MessageType.ERROR) {
                 String errorMsg = (String) response.getPayload();
@@ -99,6 +105,10 @@ public class ClientController {
             view.showError("Failed to submit task: " + e.getMessage());
         }
         finally {
+            if (!success) {
+                view.showError("Task submission failed. Task will be added to local queue.");
+                model.submitTask(task);
+            }
             try {
                 if (in != null) in.close();
                 if (out != null) out.close();

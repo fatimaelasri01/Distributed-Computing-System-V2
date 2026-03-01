@@ -1,8 +1,8 @@
 package tasks.imagesTask;
 
 import common.interfaces.ExecutableTask;
-import tasks.imagesTask.filters.*;
-import tasks.imagesTask.utils.ImageUtils;
+import common.utils.filters.*;
+import common.utils.ImageUtils;
 
 import java.awt.image.BufferedImage;
 

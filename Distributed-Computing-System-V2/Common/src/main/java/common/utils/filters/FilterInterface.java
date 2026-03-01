@@ -1,4 +1,4 @@
-package tasks.imagesTask.filters;
+package common.utils.filters;
 
 import java.awt.image.BufferedImage;
 

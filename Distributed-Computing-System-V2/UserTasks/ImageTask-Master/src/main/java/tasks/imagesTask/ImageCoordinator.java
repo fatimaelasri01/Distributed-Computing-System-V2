@@ -1,7 +1,7 @@
 package tasks.imagesTask;
 
 import common.interfaces.JobCoordinator;
-import tasks.imagesTask.utils.ImageUtils;
+import common.utils.ImageUtils;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
