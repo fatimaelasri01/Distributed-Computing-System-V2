@@ -3,6 +3,10 @@ package common.model;
 
 import common.interfaces.ExecutableTask;
 import common.interfaces.JobCoordinator;
+import common.utils.SerializationUtils;
+
+import java.io.File;
+import java.io.IOException;
 import java.net.URL;
 import java.net.URLClassLoader;
 
@@ -56,4 +60,36 @@ public class TaskFactory {
             }
         }
     }
+
+    /**
+     * Crée un fichier JAR temporaire à partir de bytes
+     */
+    public static File createTempJar(byte[] jarBytes, String prefix) 
+            throws IOException {
+        File tempJar = File.createTempFile(prefix, ".jar");
+        SerializationUtils.bytesToFile(jarBytes, tempJar.getPath());
+        return tempJar;
+    }
+
+    /**
+     * Crée un URLClassLoader à partir d'un fichier JAR
+     */
+    public static URLClassLoader createClassLoader(File jarFile) 
+            throws Exception {
+        return new URLClassLoader(
+                new URL[]{jarFile.toURI().toURL()},
+                TaskFactory.class.getClassLoader()
+        );
+    }
+
+    /**
+     * Crée un JobCoordinator à partir d'un ClassLoader existant
+     */
+    public static JobCoordinator createJobCoordinator(
+            String className, URLClassLoader classLoader) throws Exception {
+
+        Class<?> coordClass = classLoader.loadClass(className);
+        return (JobCoordinator) coordClass.getDeclaredConstructor().newInstance();
+    }
+
 }

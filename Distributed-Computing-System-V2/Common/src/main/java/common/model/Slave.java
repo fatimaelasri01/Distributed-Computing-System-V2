@@ -36,4 +36,9 @@ public class Slave implements Serializable{
     public void setAvailable(boolean available) {
         isAvailable = available;
     }
+
+    @Override
+    public String toString() {
+        return "Slave{ slaveId= " + slaveId + ", ipAddress= " + ipAddress + ", port= " + port + ", isAvailable= " + isAvailable + " }";
+    }
 }
