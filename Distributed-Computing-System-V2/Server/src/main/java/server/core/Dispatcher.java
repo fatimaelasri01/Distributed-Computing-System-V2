@@ -15,17 +15,20 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 
 import java.io.File;
-import java.net.URLClassLoader;
 import java.util.List;
-import java.net.URL;
 import java.util.ArrayList;
+
+import server.controller.ServerController;
 
 public class Dispatcher implements Runnable{
     private ServerView view;
     private boolean running;
+    private ServerController controller;
 
-    public Dispatcher(ServerView view) {
+    public Dispatcher(ServerView view, ServerController controller) {
         this.view = view;
+        this.running = true;
+        this.controller = controller;
         this.running = true;
     }
 
@@ -33,16 +36,18 @@ public class Dispatcher implements Runnable{
     public void run() {
         view.showMessage("Dispatcher started");
 
-        while (running) {
+        while (running && controller.isRunning()) {
             TaskRequest taskRequest = null;
             List<Slave> assignedSlaves = null;
 
             try {
+                view.showMessage("Dispatcher waiting for tasks...");
                 taskRequest = TaskManager.getInstance().getNextTaskRequest();
                 if (taskRequest == null) {
                     continue;
                 }
 
+                view.showMessage("Dispatcher picked up task: " + taskRequest.getTaskId() + " with priority " + taskRequest.getPriority());
                 NetworkMessage message = taskRequest.getMessage();
                 byte[] coordinatorJarBytes = message.getCoordinatorJarBytes();
                 String coordinatorClassName = message.getCoordinatorJarClassName();
@@ -53,31 +58,37 @@ public class Dispatcher implements Runnable{
                 String option = message.getParam("option");
                 int numSlaves = Integer.parseInt(message.getParam("slavesNumber"));
 
+                view.showMessage("Task requires " + numSlaves + " slaves. Checking availability...");
                 assignedSlaves = SlaveRegistration.getInstance().getAvailableSlaves(numSlaves);
                 if (assignedSlaves == null) {
                     view.showMessage("Error: task cannot be processed due to insufficient available slaves.");
                     taskRequest.setErrorAndNotify("Not enough slaves available to process the task, you need at least :" + numSlaves);
+                    TaskManager.getInstance().resubmitTaskRequest(taskRequest);
                     continue;
                 }
                 if (assignedSlaves.isEmpty()) {
                     view.showMessage("Error retrieving slaves for task");
                     taskRequest.setErrorAndNotify("Error retrieving slaves for task. Please try again later.");
+                    TaskManager.getInstance().resubmitTaskRequest(taskRequest);
                     continue;
                 }
 
+                view.showMessage("Assigned slaves for task " + taskRequest.getTaskId() + ": " + assignedSlaves);
                 Object finalResult = executeTaskOnSlaves(coordinatorJarBytes, coordinatorClassName, taskJarBytes, taskJarClassName, data, dataFileName, option, assignedSlaves);
 
                 if (finalResult == null) {
                     view.showError("Task execution failed, final result is null.");
                     taskRequest.setErrorAndNotify("Task execution failed. One of the slaves may have returned a null result, or there was an error during execution or communicating with slave. Please check the server logs for more details.");
+                    TaskManager.getInstance().resubmitTaskRequest(taskRequest);
                     continue;
                 }
 
                 taskRequest.setResultAndNotify(finalResult);
+                view.showMessage("Task " + taskRequest.getTaskId() + " completed successfully, notifying client...");
 
-                TaskManager.getInstance().removeTaskRequest(taskRequest);
                 SlaveRegistration.getInstance().releaseSlaves(assignedSlaves);
-                assignedSlaves = null; // éviter double release dans catch
+                assignedSlaves = null;
+                view.showMessage("Slaves released for task " + taskRequest.getTaskId());
 
                 view.showMessage("Task completed: " + taskRequest.getTaskId());
             } catch (InterruptedException e) {
@@ -98,17 +109,10 @@ public class Dispatcher implements Runnable{
  
     private Object executeTaskOnSlaves(byte[] coordinatorJarBytes, String coordinatorClassName, byte[] taskJarBytes, String taskJarClassName, Object data, String dataFileName, String option, List<Slave> assignedSlaves) throws Exception {
         File tempCoordinatorJar = null;
-        //URLClassLoader classLoader = null;
 
         try {
             tempCoordinatorJar = File.createTempFile("coordinator_", ".jar");
             SerializationUtils.bytesToFile(coordinatorJarBytes, tempCoordinatorJar.getPath());
-            
-            /*classLoader = new URLClassLoader(new URL[]{tempCoordinatorJar.toURI().toURL()});
-
-            JobCoordinator coordinator = TaskFactory.createJobCoordinator(
-                    coordinatorClassName, classLoader);
-            */
 
             JobCoordinator coordinator = TaskFactory.createJobCoordinator(
                     coordinatorClassName, tempCoordinatorJar.getPath());
@@ -137,7 +141,6 @@ public class Dispatcher implements Runnable{
             return null;
         } finally {
             try {
-                //if (classLoader != null) classLoader.close();
                 if (tempCoordinatorJar != null && tempCoordinatorJar.exists()) tempCoordinatorJar.delete();
             } catch (Exception e) {
                 view.showError("Cleanup error: " + e.getMessage());
@@ -179,11 +182,14 @@ public class Dispatcher implements Runnable{
     }
 
     private Object sendTaskToSlave(Slave slave, byte[] taskJarBytes, String taskJarClassName, Object data, String option) {
+        Socket socket = null;
+        ObjectOutputStream output = null;
+        ObjectInputStream input = null;
         try {
-            Socket socket = new Socket(slave.getIpAddress(), slave.getPort());
-            ObjectOutputStream output = new ObjectOutputStream(socket.getOutputStream());
+            socket = new Socket(slave.getIpAddress(), slave.getPort());
+            output = new ObjectOutputStream(socket.getOutputStream());
             output.flush();
-            ObjectInputStream input = new ObjectInputStream(socket.getInputStream());
+            input = new ObjectInputStream(socket.getInputStream());
 
             NetworkMessage message = new NetworkMessage(NetworkMessage.MessageType.TASK);
             message.setTaskJarBytes(taskJarBytes);
@@ -200,8 +206,17 @@ public class Dispatcher implements Runnable{
             }
             return response.getPayload();
         } catch (Exception e) {
+            SlaveRegistration.getInstance().removeSlave(slave);
             view.showError("Error communicating with slave " + slave.getSlaveId() + ": " + e.getMessage());
             return null;
+        } finally {
+            try {
+                if (input != null) input.close();
+                if (output != null) output.close();
+                if (socket != null) socket.close();
+            } catch (Exception e) {
+                view.showError("Error closing connection to slave " + slave.getSlaveId() + ": " + e.getMessage());
+            }
         }
     }
 

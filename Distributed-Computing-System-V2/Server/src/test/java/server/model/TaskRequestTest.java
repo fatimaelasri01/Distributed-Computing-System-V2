@@ -29,7 +29,7 @@ public class TaskRequestTest {
             public void run() {
                 try {
                     Object result = task.waitForResult();
-                    assertEquals("result", result);
+                    assertEquals("result", result, "Le résultat doit être 'result'");
                 } catch (Exception e) {
                     fail("Thread interrompu");
                 }
@@ -41,6 +41,33 @@ public class TaskRequestTest {
         try {
             Thread.sleep(100);
             task.setResultAndNotify("result");
+            thread.join(2000);
+        } catch (InterruptedException e) {
+            fail("Thread interrompu");
+        }
+    }
+
+    @Test
+    public void testSetErrorAndNotify() {
+        TaskRequest task = new TaskRequest("task1", new NetworkMessage(NetworkMessage.MessageType.TASK), new Socket(), 1);
+        Thread thread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Object result = task.waitForResult();
+                    assertNull(result, "Le résultat doit être null en cas d'erreur");
+                    assertEquals("error", task.getError(), "L'erreur doit être 'error'");
+                } catch (Exception e) {
+                    fail("Thread interrompu");
+                }
+            }
+        });
+
+        thread.start();
+        
+        try {
+            Thread.sleep(100);
+            task.setErrorAndNotify("error");
             thread.join(2000);
         } catch (InterruptedException e) {
             fail("Thread interrompu");

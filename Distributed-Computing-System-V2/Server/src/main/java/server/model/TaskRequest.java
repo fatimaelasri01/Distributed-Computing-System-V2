@@ -3,6 +3,8 @@ package server.model;
 import common.protocol.NetworkMessage;
 import java.net.Socket;
 
+import server.view.ServerView;
+
 public class TaskRequest implements Comparable<TaskRequest> {
     private String taskId;
     private NetworkMessage message;
@@ -12,6 +14,8 @@ public class TaskRequest implements Comparable<TaskRequest> {
     private Object result;
     private boolean isCompleted;
     private String error;
+
+    private ServerView view = new ServerView();
 
     public TaskRequest(String taskId, NetworkMessage message, Socket clientSocket, int priority) {
         this.taskId = taskId;
@@ -69,6 +73,7 @@ public class TaskRequest implements Comparable<TaskRequest> {
     }
 
     public synchronized Object waitForResult() {
+        view.showMessage("Waiting for result of task " + taskId);
         while (!isCompleted) {
             try {
                 this.wait();
@@ -84,12 +89,14 @@ public class TaskRequest implements Comparable<TaskRequest> {
     }
 
     public synchronized void setResultAndNotify(Object result) {
+        view.showMessage("Setting result for task " + taskId + " and notifying waiting thread");
         this.result = result;
         this.isCompleted = true;
         this.notify();
     }
 
     public synchronized void setErrorAndNotify(String error) {
+        view.showError("Setting error for task " + taskId + ": " + error);
         this.error = error;
         this.isCompleted = true;
         this.notify();

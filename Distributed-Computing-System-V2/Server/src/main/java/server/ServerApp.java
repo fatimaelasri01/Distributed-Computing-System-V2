@@ -3,6 +3,7 @@ package server;
 import server.view.ServerView;
 
 import java.net.InetAddress;
+import java.util.Scanner;
 
 import server.controller.ServerController;
 
@@ -27,5 +28,19 @@ public class ServerApp {
 
         ServerController controller = new ServerController(portClients, portSlaves, view);
         controller.start();
+
+        Scanner scanner = new Scanner(System.in);
+        view.showMessage("Type 'exit' to stop the server...");
+        while (true) {
+            String input = scanner.nextLine();
+            if (input.equalsIgnoreCase("exit")) {
+                view.showMessage("Stopping server...");
+                controller.stop();
+                break;
+            } else {
+                view.showMessage("Unknown command: " + input);
+            }
+        }
+        scanner.close();
     }
 }

@@ -15,6 +15,9 @@ import slaves.model.SlaveWorker;
 public class SlaveController {
     private SlaveView view;
     private SlaveWorker worker;
+    Socket socket = null;
+    private ObjectOutputStream out = null; 
+    boolean success = false;
 
     public SlaveController(SlaveView view, SlaveWorker worker) {
         this.view = view;
@@ -22,8 +25,6 @@ public class SlaveController {
     }
 
     public boolean registerWithMaster() {
-        Socket socket = null;
-        ObjectOutputStream out = null;
         ObjectInputStream in = null;
         try {
             socket = new Socket(worker.getMasterIp(), worker.getMasterPort());
@@ -40,6 +41,7 @@ public class SlaveController {
             NetworkMessage response = (NetworkMessage) in.readObject();
             if (response.getType() == NetworkMessage.MessageType.REGISTER_SUCCESS) {
                 view.showRegistrationSuccess(worker.getMasterIp(), worker.getMasterPort());
+                success = true;
                 return true;
             } else {
                 view.showRegistrationFailure("error message from master", worker.getMasterIp(), worker.getMasterPort());
@@ -50,8 +52,8 @@ public class SlaveController {
             return false;
         } finally {
             try {
-                if (out != null) out.close();
-                if (socket != null) socket.close();
+                if (!success && out != null) out.close();
+                if (!success && socket != null) socket.close();
             } catch (Exception e) {
                 view.showError("Failed to close connection: " + e.getMessage());
             }
@@ -115,8 +117,9 @@ public class SlaveController {
     }
 
     public void startListening() {
+        ServerSocket serverSocket = null;
         try {
-            ServerSocket serverSocket = new ServerSocket(worker.getSlavePort());
+            serverSocket = new ServerSocket(worker.getSlavePort());
             view.showListeningMessage(worker.getSlavePort());
             while (true) {
                 Socket socket = serverSocket.accept();
@@ -124,30 +127,28 @@ public class SlaveController {
             }
         }catch (Exception e) {
             view.showError("Error starting slave server: " + e.getMessage());
+        } finally {
+            try {
+                if (serverSocket != null) serverSocket.close();
+            } catch (Exception e) {
+                view.showError("Failed to close server socket: " + e.getMessage());
+            }
         }
     }
 
 
     public void startHeartbeat() {
         new Thread(() -> {
-            while (true) {
-                try {
-                    Thread.sleep(5000); 
-
-                    Socket socket = new Socket(worker.getMasterIp(), worker.getMasterPort());
-                
-                    ObjectOutputStream out = new ObjectOutputStream(socket.getOutputStream());
-                    out.flush();
-                
+            try {
+                while (true) {
+                    Thread.sleep(5000);
                     NetworkMessage ping = new NetworkMessage(NetworkMessage.MessageType.PING);
-                
                     out.writeObject(ping);
                     out.flush();
-                
-                    socket.close();
-                } catch (Exception e) {
-                    view.showError("Heartbeat failed: " + e.getMessage());
+                    view.showMessage("Sent PING to master");
                 }
+            } catch (Exception e) {
+                view.showError("Heartbeat failed: " + e.getMessage());
             }
         }).start();
     }
